@@ -49,10 +49,11 @@ import org.kiwiproject.dropwizard.error.resource.ApplicationErrorResource;
 import org.kiwiproject.dropwizard.error.resource.GotErrorsResource;
 import org.kiwiproject.dropwizard.jdbi3.Jdbi3Builders;
 import org.kiwiproject.test.dropwizard.mockito.DropwizardMockitoMocks;
-import org.kiwiproject.test.junit.jupiter.PostgresLiquibaseTestExtension;
+import org.kiwiproject.test.junit.jupiter.PostgresLiquibaseTestcontainersExtension;
 import org.kiwiproject.validation.KiwiConstraintViolations;
 import org.kiwiproject.validation.KiwiValidations;
 import org.postgresql.Driver;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalUnit;
@@ -61,15 +62,18 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The majority of the tests here use an in-memory H2 database, but there are several tests that use
- * Postgres via the {@link PostgresLiquibaseTestExtension}, which is registered at the class level.
+ * Postgres via the {@link PostgresLiquibaseTestcontainersExtension}, which is registered at the class level.
  */
 @DisplayName("ErrorContextBuilder")
 @ExtendWith(SoftAssertionsExtension.class)
+@Testcontainers(disabledWithoutDocker = true)
 class ErrorContextBuilderTest {
 
     @RegisterExtension
-    static final PostgresLiquibaseTestExtension POSTGRES =
-            new PostgresLiquibaseTestExtension("dropwizard-app-errors-migrations.xml");
+    static final PostgresLiquibaseTestcontainersExtension POSTGRES =
+            PostgresLiquibaseTestcontainersExtension.builder()
+                    .changelogPath("dropwizard-app-errors-migrations.xml")
+                    .build();
 
     private Environment environment;
     private ServiceDetails serviceDetails;
