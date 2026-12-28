@@ -29,7 +29,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kiwiproject.dropwizard.error.ErrorContextBuilder.DaoType;
@@ -49,7 +48,6 @@ import org.kiwiproject.dropwizard.error.resource.ApplicationErrorResource;
 import org.kiwiproject.dropwizard.error.resource.GotErrorsResource;
 import org.kiwiproject.dropwizard.jdbi3.Jdbi3Builders;
 import org.kiwiproject.test.dropwizard.mockito.DropwizardMockitoMocks;
-import org.kiwiproject.test.junit.jupiter.PostgresLiquibaseTestExtension;
 import org.kiwiproject.validation.KiwiConstraintViolations;
 import org.kiwiproject.validation.KiwiValidations;
 import org.postgresql.Driver;
@@ -60,16 +58,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The majority of the tests here use an in-memory H2 database, but there are several tests that use
- * Postgres via the {@link PostgresLiquibaseTestExtension}, which is registered at the class level.
+ * The tests here use an in-memory H2 database or mocks. A few configure a Postgres
+ * {@link DataSourceFactory} to check behavior for non-H2 databases, but never connect to it.
  */
 @DisplayName("ErrorContextBuilder")
 @ExtendWith(SoftAssertionsExtension.class)
 class ErrorContextBuilderTest {
-
-    @RegisterExtension
-    static final PostgresLiquibaseTestExtension POSTGRES =
-            new PostgresLiquibaseTestExtension("dropwizard-app-errors-migrations.xml");
 
     private Environment environment;
     private ServiceDetails serviceDetails;
@@ -522,7 +516,7 @@ class ErrorContextBuilderTest {
         }
 
         @Test
-        void shouldWorkWithPostgres() {
+        void shouldBuildForPostgresConfiguration() {
             var postgresDataSourceFactory = newPostgresDataSourceFactory();
 
             var errorContext = ErrorContextBuilder.newInstance()
@@ -601,7 +595,7 @@ class ErrorContextBuilderTest {
         }
 
         @Test
-        void shouldWorkWithPostgres(SoftAssertions softly) {
+        void shouldBuildForPostgresConfiguration(SoftAssertions softly) {
             var dataSourceFactory = newPostgresDataSourceFactory();
             var postgresJdbi = Jdbi3Builders.buildManagedJdbi(environment, dataSourceFactory);
 
@@ -664,9 +658,9 @@ class ErrorContextBuilderTest {
     private static DataSourceFactory newPostgresDataSourceFactory() {
         var dataSourceFactory = new DataSourceFactory();
         dataSourceFactory.setDriverClass(Driver.class.getName());
-        dataSourceFactory.setUrl(POSTGRES.getTestDataSource().getUrl());
-        dataSourceFactory.setUser(POSTGRES.getTestDataSource().getUsername());
-        dataSourceFactory.setPassword(POSTGRES.getTestDataSource().getPassword());
+        dataSourceFactory.setUrl("jdbc:postgresql://localhost:5432/not-used");
+        dataSourceFactory.setUser("not-used");
+        dataSourceFactory.setPassword("not-used");
         return dataSourceFactory;
     }
 
